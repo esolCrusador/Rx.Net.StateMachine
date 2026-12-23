@@ -8,7 +8,9 @@
 
     <!-- NuGet packaging (v1.0.0) -->
     <Version>1.0.0</Version>
-    <Authors>esolCrusador</Authors>
+    <Authors>Boris Sotsky (esolCrusador)</Authors>
+    <Owners>esolCrusador</Owners>
+    <Copyright>Copyright (c) Boris Sotsky</Copyright>
     <Description>Persistent workflow/state-machine engine: composable flow operators (Persist, StopAndWait, WhenAny/WhenAll, Loop), event awaiters and replay-safe sessions. Extracted from the Wisk production system.</Description>
     <PackageTags>state-machine;workflow;rx;persistent-workflow;saga;orchestration</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

@@ -8,7 +8,9 @@
 
     <!-- NuGet packaging (v1.0.0) -->
     <Version>1.0.0</Version>
-    <Authors>esolCrusador</Authors>
+    <Authors>Boris Sotsky (esolCrusador)</Authors>
+    <Owners>esolCrusador</Owners>
+    <Copyright>Copyright (c) Boris Sotsky</Copyright>
     <Description>Entity Framework Core persistence for Rx.Net.StateMachine sessions: DbContext configuration for SQL Server and PostgreSQL (xmin optimistic concurrency), awaiter indexes and the EF unit of work.</Description>
     <PackageTags>state-machine;workflow;entity-framework;ef-core;postgresql;sql-server;saga</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

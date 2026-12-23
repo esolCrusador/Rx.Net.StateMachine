@@ -8,7 +8,9 @@
 
     <!-- NuGet packaging (v1.0.0). PackageId keeps the historical "Persistance" spelling. -->
     <Version>1.0.0</Version>
-    <Authors>esolCrusador</Authors>
+    <Authors>Boris Sotsky (esolCrusador)</Authors>
+    <Owners>esolCrusador</Owners>
+    <Copyright>Copyright (c) Boris Sotsky</Copyright>
     <Description>Session persistence abstractions and WorkflowManager for Rx.Net.StateMachine: start/resume workflows, deliver events, read results with retry-aware EF unit of work.</Description>
     <PackageTags>state-machine;workflow;persistence;workflow-manager;ef-core;saga</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

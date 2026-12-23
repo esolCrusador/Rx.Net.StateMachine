@@ -3,18 +3,21 @@ name: Publish to NuGet
 # Push a tag like v1.0.0 to publish. The tag version overrides the csproj
 # Version (1.0.0) — keep them in sync.
 #
-# PREREQUISITES (one-time, on nuget.org):
-#   Configure a Trusted Publisher for this repository:
-#   nuget.org -> your profile -> Trusted Publishing -> add publisher:
-#     Owner:        esolCrusador
-#     Repository:   Rx.Net.StateMachine
-#     Workflow:     publish.yml
-#   That enables the OIDC login below (no stored API key).
+# PREREQUISITE (one-time):
+#   Create an API key on nuget.org (account: esolCrusador) scoped to push
+#   new versions of Rx.Net.StateMachine, Rx.Net.StateMachine.Persistance
+#   and Rx.Net.StateMachine.EntityFramework, then store it in this
+#   repository as the NUGET_API_KEY secret:
+#   GitHub repo -> Settings -> Secrets and variables -> Actions -> New secret.
 #
-# FALLBACK without trusted publishing: create an API key on nuget.org,
-# store it as the NUGET_API_KEY repository secret, and replace the
-# NuGet/login step with:
-#     - run: dotnet nuget push "artifacts/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+# ALTERNATIVE (no stored key): NuGet Trusted Publishing (OIDC).
+#   Configure a trusted publisher on nuget.org (owner esolCrusador,
+#   repository Rx.Net.StateMachine, workflow publish.yml), add
+#   `permissions: id-token: write`, and replace the push step with:
+#     - uses: NuGet/login@v1
+#       id: login
+#       with: { nuget-org-user: esolCrusador }
+#     - run: dotnet nuget push "artifacts/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
 on:
   push:
@@ -22,7 +25,6 @@ on:
       - "v*"
 
 permissions:
-  id-token: write # required for NuGet trusted publishing (OIDC)
   contents: read
 
 jobs:
@@ -42,11 +44,5 @@ jobs:
           echo "Packaging version $VERSION"
           dotnet pack src/Rx.Net.StateMachine.slnx -c Release -p:Version="$VERSION" -o artifacts --nologo
 
-      - name: Login to NuGet (trusted publishing)
-        uses: NuGet/login@v1
-        id: login
-        with:
-          nuget-org-user: esolCrusador
-
       - name: Push packages
-        run: dotnet nuget push "artifacts/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

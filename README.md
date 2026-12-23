@@ -146,3 +146,9 @@ CI runs the build and a pack check; publishing to NuGet happens from the
 
 Apache-2.0 — see [LICENSE](LICENSE). Extracted from Wisk; the production
 system itself is not open source.
+
+## Author
+
+**Boris Sotsky** ([esolCrusador](https://github.com/esolCrusador)) —
+[boris.sotsky@gmail.com](mailto:boris.sotsky@gmail.com). Questions, bug
+reports and contributions are welcome via GitHub issues or email.
