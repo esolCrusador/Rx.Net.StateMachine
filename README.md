@@ -130,17 +130,29 @@ dotnet build src/Rx.Net.StateMachine.slnx
 dotnet pack src/Rx.Net.StateMachine.slnx -c Release
 ```
 
-CI runs the build and a pack check; publishing to NuGet happens from the
-`v*` tag workflow (`.github/workflows/publish.yml`).
+CI runs the build, a pack check, and the Fast test tier; publishing to
+NuGet happens from the `v*` tag workflow (`.github/workflows/publish.yml`).
 
-> **Known issue:** the legacy internal test suite
-> (`src/Rx.Net.StateMachine.Tests`) predates the current API — it was written
-> against pre-1.0 workflow signatures and removed bootstrapper helpers, so it
-> is excluded from the solution until ported. Test coverage for the current
-> API lives in the
-> [Samples repository](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples)
-> (xUnit Fast/Slow tiers per sample, including Testcontainers-backed
-> integration tests).
+### Tests
+
+`src/Rx.Net.StateMachine.Tests` is the library's own xUnit suite (dialog
+workflows, operators, error handling/retry semantics). It has Fast/Slow
+tiers like the samples:
+
+```powershell
+# Fast: EF Core InMemory, no external dependencies
+dotnet test src/Rx.Net.StateMachine.Tests --filter "Category=Fast"
+
+# Slow: same tests against a local SQL Server (default instance,
+# Windows authentication) — start the MSSQLSERVER service first
+dotnet test src/Rx.Net.StateMachine.Tests --filter "Category=Slow"
+```
+
+Additional end-to-end coverage (EF/Postgres, RabbitMQ, Quartz, HTTP API
+restart-resume, concurrency hammers) lives in the
+[Samples repository](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples)
+(xUnit Fast/Slow tiers per sample, including Testcontainers-backed
+integration tests).
 
 ## License
 

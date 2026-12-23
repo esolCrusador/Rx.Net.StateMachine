@@ -21,8 +21,10 @@ jobs:
       - name: Pack check
         run: dotnet pack src/Rx.Net.StateMachine.slnx -c Release -o artifacts --nologo
 
-      # NOTE: there is intentionally no test step yet. The legacy suite in
-      # src/Rx.Net.StateMachine.Tests predates the current API and is excluded
-      # from the solution pending a port (see README "Known issue").
-      # Functional coverage for the current API lives in the companion
+      - name: Tests (Fast tier: EF InMemory)
+        run: dotnet test src/Rx.Net.StateMachine.Tests/Rx.Net.StateMachine.Tests.csproj -c Release --filter "Category=Fast" --nologo
+
+      # The Slow tier (Category=Slow) targets a local SQL Server default
+      # instance with Windows auth and is not run in CI. Additional
+      # functional coverage lives in the companion
       # Rx.Net.StateMachine.Samples repository (Fast/Slow xUnit tiers).

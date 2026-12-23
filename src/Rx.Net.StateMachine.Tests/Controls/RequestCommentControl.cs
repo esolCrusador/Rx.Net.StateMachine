@@ -1,4 +1,4 @@
-﻿using Rx.Net.StateMachine.Persistance;
+using Rx.Net.StateMachine.Persistance;
 using Rx.Net.StateMachine.Tests.Fakes;
 using Rx.Net.StateMachine.Tests.Persistence;
 using System;
@@ -11,6 +11,8 @@ using System.Reactive;
 using Rx.Net.StateMachine.Tests.Awaiters;
 using Rx.Net.StateMachine.Extensions;
 using Rx.Net.StateMachine.Flow;
+
+using System.Threading;
 
 namespace Rx.Net.StateMachine.Tests.Controls
 {
@@ -37,14 +39,14 @@ namespace Rx.Net.StateMachine.Tests.Controls
 
             return scope.StartFlow(async () =>
             {
-                await _workflowManagerAccessor.WorkflowManager.RemoveDefaultSesssions(scope.SessionId, userContext.ContextId.ToString());
-                await scope.MakeDefault(true);
+                await _workflowManagerAccessor.WorkflowManager.RemoveDefaultSesssions(scope.SessionId, userContext.ContextId.ToString(), CancellationToken.None);
+                await scope.MakeDefaultAsync(true);
 
                 return await _chat.SendBotMessage(userContext.BotId, userContext.ChatId, "Please send message to this chat");
             })
             .PersistDisposableItem()
             .Persist("CommentRequested")
-            .WhenAny(
+            .WhenAny<int, Unit>(
                 "UserMessageOrTimeout",
                 inner =>
                     inner.StopAndWait().For<BotFrameworkMessage>("UserMessage", _ => new BotFrameworkMessageAwaiter(userContext))
@@ -82,10 +84,10 @@ namespace Rx.Net.StateMachine.Tests.Controls
                 inner => inner.StopAndWait().For<DefaultSessionRemoved>("DefaultSessionRemoved", DefaultSessionRemovedAwaiter.Default)
                     .MapToVoid()
             )
-            .FinallyAsync(async (isExecuted, el, ex) =>
+            .FinallyAsync(async (isExecuted, el, ex, _) =>
             {
                 if (isExecuted)
-                    await scope.MakeDefault(false);
+                    await scope.MakeDefaultAsync(false);
             })
             .DeleteMssages(_chat);
         }

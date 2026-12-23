@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Rx.Net.StateMachine.Events;
 using Rx.Net.StateMachine.Extensions;
 using Rx.Net.StateMachine.Flow;
@@ -10,6 +10,8 @@ using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 using Xunit;
+
+using System.Threading;
 
 namespace Rx.Net.StateMachine.Tests
 {
@@ -28,9 +30,7 @@ namespace Rx.Net.StateMachine.Tests
 
             builder.ForContextBuilder()
                 .AddAwaiterHandler<BroadcastMessage>(b => b.WithAwaiter<BroadcastMessageAwaiter>())
-                .AddAwaiterHandler<MessageHandled>(b => b.WithAwaiter<MessageHandledAwaiter>()
-                    .WithIgnoreSessionVersion(mh => new IgnoreSessionVersion { SessionId = mh.SessionId, Version = mh.Version })
-                );
+                .AddAwaiterHandler<MessageHandled>(b => b.WithAwaiter<MessageHandledAwaiter>());
 
 
             _ctx = builder.Build();
@@ -58,7 +58,7 @@ namespace Rx.Net.StateMachine.Tests
 
                 var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
 
-                await _ctx.WorkflowManager.Start(userContext, messageId).Workflow<HandleBroadcastedMessageWorkflow>();
+                await _ctx.WorkflowManager.Start(userContext, messageId).Workflow<HandleBroadcastedMessageWorkflow>(CancellationToken.None);
 
                 int resultTriggeredTimes = 0;
                 _handleResult = r =>
@@ -85,7 +85,7 @@ namespace Rx.Net.StateMachine.Tests
         private Task HandleEvent<TEvent>(TEvent ev)
             where TEvent : class
         {
-            return _ctx.WorkflowManager.HandleEvent(ev);
+            return _ctx.WorkflowManager.HandleEvent(ev, null, CancellationToken.None);
         }
 
         [Fact]
@@ -93,7 +93,7 @@ namespace Rx.Net.StateMachine.Tests
         {
             var messageId = Guid.NewGuid();
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
-            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
+            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
 
             _handleResult = _ => throw new Exception("Random");
 
@@ -106,7 +106,7 @@ namespace Rx.Net.StateMachine.Tests
         {
             var messageId = Guid.NewGuid();
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
-            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
+            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
 
             _handleResult = _ =>
             {
@@ -137,7 +137,7 @@ namespace Rx.Net.StateMachine.Tests
         {
             var messageId = Guid.NewGuid();
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
-            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
+            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
 
             _handleResult = _ =>
             {
@@ -152,7 +152,7 @@ namespace Rx.Net.StateMachine.Tests
         {
             var messageId = Guid.NewGuid();
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
-            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
+            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
 
             _handleResult = _ =>
             {
@@ -167,7 +167,7 @@ namespace Rx.Net.StateMachine.Tests
         {
             var messageId = Guid.NewGuid();
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
-            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
+            await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
 
             _handleResult = _ =>
             {
@@ -184,8 +184,8 @@ namespace Rx.Net.StateMachine.Tests
             var messageId = Guid.NewGuid();
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
 
-            var wf1 = await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
-            var wf2 = await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>();
+            var wf1 = await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
+            var wf2 = await _ctx.WorkflowManager.Start<Guid>(userContext, messageId).Workflow<BroadcastSubscriberWorkflow>(CancellationToken.None);
 
             int wf1Handled = 0;
             int wf2Handled = 0;
@@ -232,8 +232,8 @@ namespace Rx.Net.StateMachine.Tests
 
             var userContext = await _ctx.UserContextRepository.GetUserOrCreateContext(1, 1, "1", "1");
 
-            var wf1 = await _ctx.WorkflowManager.Start(userContext, new[] { message1Id, message2Id }).Workflow<BroadcastMultipleMessagesWorkflow>();
-            var wf2 = await _ctx.WorkflowManager.Start(userContext, new[] { message1Id }).Workflow<BroadcastMultipleMessagesWorkflow>();
+            var wf1 = await _ctx.WorkflowManager.Start(userContext, new[] { message1Id, message2Id }).Workflow<BroadcastMultipleMessagesWorkflow>(CancellationToken.None);
+            var wf2 = await _ctx.WorkflowManager.Start(userContext, new[] { message1Id }).Workflow<BroadcastMultipleMessagesWorkflow>(CancellationToken.None);
 
             int wf1Handled = 0;
             int wf2Failed = 0;
@@ -274,14 +274,16 @@ namespace Rx.Net.StateMachine.Tests
 
         private Task HandleResult(MessageHandled broadcastMessage)
         {
-            return Task.WhenAll(HandleEvent(broadcastMessage), _handleResult.GetValue(nameof(_handleResult))(broadcastMessage));
+            return Task.WhenAll(HandleEvent(broadcastMessage), _handleResult?.Invoke(broadcastMessage) ?? Task.CompletedTask);
         }
 
         class BroadcastSubscriberWorkflow : Workflow<Guid>
         {
             private readonly MessageQueue _messageQueue;
 
-            public override string WorkflowId => nameof(BroadcastSubscriberWorkflow);
+            public const string Id = nameof(BroadcastSubscriberWorkflow);
+
+            public override string WorkflowId => Id;
 
             public BroadcastSubscriberWorkflow(MessageQueue messageQueue)
             {
@@ -303,7 +305,9 @@ namespace Rx.Net.StateMachine.Tests
         {
             private readonly MessageQueue _messageQueue;
 
-            public override string WorkflowId => nameof(BroadcastMultipleMessagesWorkflow);
+            public const string Id = nameof(BroadcastMultipleMessagesWorkflow);
+
+            public override string WorkflowId => Id;
 
             public BroadcastMultipleMessagesWorkflow(MessageQueue messageQueue)
             {
@@ -334,7 +338,9 @@ namespace Rx.Net.StateMachine.Tests
                 _messageQueue = messageQueue;
             }
 
-            public override string WorkflowId => nameof(HandleBroadcastedMessageWorkflow);
+            public const string Id = nameof(HandleBroadcastedMessageWorkflow);
+
+            public override string WorkflowId => Id;
 
 
             public override IFlow<string?> Execute(IFlow<Guid> flow)

@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Rx.Net.StateMachine.Extensions;
 using Rx.Net.StateMachine.Flow;
@@ -16,6 +16,8 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Xunit;
+
+using System.Threading;
 
 namespace Rx.Net.StateMachine.Tests
 {
@@ -138,26 +140,12 @@ namespace Rx.Net.StateMachine.Tests
         {
             var context = await _ctx.UserContextRepository.GetUserOrCreateContext(_botId, _chatId, "Boris Sotsky", "esolCrusador");
 
-            await _ctx.StateMachine.StartHandleWorkflow(new ItemWithMessage(item, null), context,
-                await _ctx.WorkflowResolver.GetWorkflow<ItemWithMessage>(TaskActionsWorkflowFactory.Id)
-            );
+            await _ctx.WorkflowManager.Start(context, new ItemWithMessage(item, null)).Workflow<TaskActionsWorkflowFactory>(CancellationToken.None);
         }
 
         private async Task HandleButtonClick(BotFrameworkButtonClick buttonClick)
         {
-            if (buttonClick.SelectedValue.StartsWith("s:"))
-            {
-                var context = await _ctx.UserContextRepository.GetUserContext(buttonClick.BotId, buttonClick.ChatId);
-                var stateString = buttonClick.SelectedValue.Substring(2, buttonClick.SelectedValue.LastIndexOf('-') - 2);
-                var state = _ctx.StateMachine.ParseSessionState(context, stateString);
-                _ctx.StateMachine.ForceAddEvent(state, buttonClick);
-
-                await _ctx.StateMachine.HandleWorkflow(state, await _ctx.WorkflowResolver.GetWorkflow(state.WorkflowId));
-            }
-            else
-            {
-                await _ctx.WorkflowManager.HandleEvent(buttonClick);
-            }
+            await _ctx.WorkflowManager.HandleEvent(buttonClick, null, CancellationToken.None);
         }
 
         // https://www.figma.com/file/JXTrJQklRBTbbGbvhI0taD/Task-Actions-Dialog?node-id=3%3A76
@@ -197,7 +185,7 @@ namespace Rx.Net.StateMachine.Tests
                                     new KeyValuePair<string, string>("Edit", $"s:{currentState}-e"),
                                     new KeyValuePair<string, string>("Delete", $"s:{currentState}-d")
                                 );
-                        }).PersistBeforePrevious("InitialDialog")
+                        }).Persist("InitialDialog")
                         .StopAndWait().For<BotFrameworkButtonClick>("InitialButtonClock", messageId => new BotFrameworkButtonClickAwaiter(context, messageId))
                         .SelectAsync(async buttonClick =>
                         {
@@ -217,7 +205,7 @@ namespace Rx.Net.StateMachine.Tests
                                         break;
                                     }
                                 case "e":
-                                    await _workflowManagerAccessor.WorkflowManager.Start(context, new ItemWithMessage(item, buttonClick.MessageId)).Workflow<EditItemWorkflowFactory>();
+                                    await _workflowManagerAccessor.WorkflowManager.Start(context, new ItemWithMessage(item, buttonClick.MessageId)).Workflow<EditItemWorkflowFactory>(CancellationToken.None);
                                     break;
                                 case "d":
                                     {
@@ -234,7 +222,7 @@ namespace Rx.Net.StateMachine.Tests
 
             private async Task UpdateItemMessage(ItemWithMessage item, UserContext dialogContext)
             {
-                await _stateMachine.StartHandleWorkflow(item, dialogContext, this);
+                await _workflowManagerAccessor.WorkflowManager.Start(dialogContext, item).Workflow<TaskActionsWorkflowFactory>(CancellationToken.None);
             }
         }
 
@@ -267,7 +255,7 @@ namespace Rx.Net.StateMachine.Tests
                     .Select(messageId =>
                         scope.StopAndWait<BotFrameworkButtonClick>("ChangeNameConfirmationWait", new BotFrameworkButtonClickAwaiter(context, messageId))
                         .Select(click => click.SelectedValue == "yes")
-                        .FinallyAsync(async (isExecuted, _, ex) =>
+                        .FinallyAsync(async (isExecuted, _, ex, _) =>
                         {
                             if (isExecuted)
                                 await _botFake.DeleteBotMessage(context.BotId, context.ChatId, messageId);
@@ -278,7 +266,7 @@ namespace Rx.Net.StateMachine.Tests
                         if (!changeName)
                             return scope.StartFlow();
 
-                        return UpdateItemName(item.Item, await scope.BeginRecursiveScope("Name"));
+                        return UpdateItemName(item.Item, await scope.BeginRecursiveScopeAsync("Name"));
                     })
                     .SelectAsync(async (_, scope) => await scope.DeleteDisposableItems());
                 }).Select(_ => (string?)null);
@@ -302,7 +290,7 @@ namespace Rx.Net.StateMachine.Tests
                                             return scope.StartFlow(() => _botFake.SendBotMessage(context.BotId, context.ChatId, "Name is not valid", messageId))
                                                 .PersistDisposableItem()
                                                 .SelectAsync(async _ =>
-                                                        UpdateItemName(item, await scope.IncreaseRecursionDepth())
+                                                        UpdateItemName(item, await scope.IncreaseRecursionDepthAsync())
                                                 );
 
                                         return scope.StartFlow(() => _itemsManager.UpdateItem(item.Id, i => i.Name = nameInput.Text))

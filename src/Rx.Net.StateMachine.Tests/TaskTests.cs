@@ -19,6 +19,8 @@ using Rx.Net.StateMachine.Tests.Controls;
 using Rx.Net.StateMachine.Tests.Awaiters;
 using Rx.Net.StateMachine.Flow;
 
+using System.Threading;
+
 namespace Rx.Net.StateMachine.Tests
 {
     // https://www.figma.com/file/65UWsCMvohKGerVrUWWFdd/Task-Workflow?type=whiteboard&node-id=0-1&t=HtMQYV7kgZbTx2GO-0
@@ -358,24 +360,24 @@ namespace Rx.Net.StateMachine.Tests
             );
 
             if (string.Equals(message.Text, "/start", StringComparison.OrdinalIgnoreCase))
-                await _ctx.WorkflowManager.Start(userContext).Workflow<OnboardingWorkflow>();
+                await _ctx.WorkflowManager.Start(userContext).Workflow<OnboardingWorkflow>(CancellationToken.None);
             else if (string.Equals(message.Text, "/curator", StringComparison.OrdinalIgnoreCase))
-                await _ctx.WorkflowManager.Start(userContext).Workflow<CuratorWorkflow>();
+                await _ctx.WorkflowManager.Start(userContext).Workflow<CuratorWorkflow>(CancellationToken.None);
             else if (string.Equals(message.Text, "/cancel", StringComparison.OrdinalIgnoreCase))
-                await _ctx.WorkflowManager.RemoveDefaultSesssions(null, userContext.ContextId.ToString());
+                await _ctx.WorkflowManager.RemoveDefaultSesssions(null, userContext.ContextId.ToString(), CancellationToken.None);
             else
-                await _ctx.WorkflowManager.HandleEvent(message);
+                await _ctx.WorkflowManager.HandleEvent(message, null, CancellationToken.None);
         }
 
         private async Task HandleButtonClick(BotFrameworkButtonClick buttonClick)
         {
-            await _ctx.WorkflowManager.HandleEvent(buttonClick);
+            await _ctx.WorkflowManager.HandleEvent(buttonClick, null, CancellationToken.None);
         }
 
         private async Task HandleEvent<TEvent>(TEvent ev)
             where TEvent: class
         {
-            await _ctx.WorkflowManager.HandleEvent(ev);
+            await _ctx.WorkflowManager.HandleEvent(ev, null, CancellationToken.None);
         }
 
         class OnboardingWorkflow : Workflow
@@ -407,7 +409,7 @@ namespace Rx.Net.StateMachine.Tests
                 {
                     var context = scope.GetContext<UserContext>();
                     var taskId = await _taskRepository.CreateTask("First Task", "Description", context.UserId);
-                    await _workflowManagerAccessor.WorkflowManager.Start(context, taskId).Workflow<TaskWorkflow>();
+                    await _workflowManagerAccessor.WorkflowManager.Start(context, taskId).Workflow<TaskWorkflow>(CancellationToken.None);
                 })
                 .MapToVoid().Select(_ => (string?)null);
             }
@@ -432,13 +434,13 @@ namespace Rx.Net.StateMachine.Tests
                 var context = input.Scope.GetContext<UserContext>();
                 return input.SelectAsync(() => _chat.SendBotMessage(context.BotId, context.ChatId, "All new tasks will be sent to you"))
                     .Persist("WelcomeMessage")
-                    .SelectAsync(async (_, scope) => HandleNewTask(await scope.BeginRecursiveScope("TaskCreatedLoop"))).Select(_ => (string?)null);
+                    .SelectAsync(async (_, scope) => HandleNewTask(await scope.BeginRecursiveScopeAsync("TaskCreatedLoop"))).Select(_ => (string?)null);
             }
 
             private IFlow<Unit> HandleNewTask(StateMachineScope scope)
             {
                 return scope.StopAndWait<TaskCreatedEvent>("TaskCreated", TaskCreatedEventAwaiter.Default)
-                    .SelectAsync(tc => _workflowManagerAccessor.WorkflowManager.Start(scope.GetContext<UserContext>(), tc.TaskId).Workflow<CuratorTaskWorkflow>())
+                    .SelectAsync(tc => _workflowManagerAccessor.WorkflowManager.Start(scope.GetContext<UserContext>(), tc.TaskId).Workflow<CuratorTaskWorkflow>(CancellationToken.None))
                     .IncreaseRecoursionDepth()
                     .Select(_ => HandleNewTask(scope));
             }
@@ -461,8 +463,8 @@ namespace Rx.Net.StateMachine.Tests
             public override IFlow<string?> Execute(IFlow<int> input)
             {
                 return input.Persist("TaskCreated")
-                    .SelectAsync(async (taskId, scope) => WhenTaskReady(taskId, await scope.BeginRecursiveScope("TaskReady")))
-                    .SelectAsync((tc, scope) => _workflowManagerAccessor.WorkflowManager.Start(scope.GetContext<UserContext>(), tc.TaskId).Workflow<TaskWorkflow>())
+                    .SelectAsync(async (taskId, scope) => WhenTaskReady(taskId, await scope.BeginRecursiveScopeAsync("TaskReady")))
+                    .SelectAsync((tc, scope) => _workflowManagerAccessor.WorkflowManager.Start(scope.GetContext<UserContext>(), tc.TaskId).Workflow<TaskWorkflow>(CancellationToken.None))
                     .MapToVoid().Select(_ => (string?)null);
             }
 
@@ -517,7 +519,7 @@ namespace Rx.Net.StateMachine.Tests
             {
                 return input.Select((taskId, scope) => ShowTask(taskId, scope))
                     .Persist("TaskShown")
-                    .SelectAsync(async (tmc, scope) => HandleTask(tmc, await scope.BeginRecursiveScope("TaskEvents"))).Select(_ => (string?)null);
+                    .SelectAsync(async (tmc, scope) => HandleTask(tmc, await scope.BeginRecursiveScopeAsync("TaskEvents"))).Select(_ => (string?)null);
             }
 
             private IFlow<Unit> HandleTask(TaskMessageContext taskMessageContext, StateMachineScope scope)

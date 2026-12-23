@@ -28,7 +28,16 @@ namespace Rx.Net.StateMachine.Tests.DataAccess
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.ConfigureSessions<UserContext, int>();
+            modelBuilder.ConfigureSessions<UserContext, int>(options =>
+            {
+                options.ConfigureSessionStateTable = builder =>
+                {
+                    // The uint Postgres xmin token is mapped only for Npgsql (see samples);
+                    // these tests run on InMemory (Fast) and SqlServer (Slow), which use
+                    // the byte[] MsSql-style concurrency token instead.
+                    builder.Ignore(t => t.PostgressConcurrencyToken);
+                };
+            });
 
             modelBuilder.Entity<UserContext>(builder =>
             {

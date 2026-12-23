@@ -1,4 +1,4 @@
-﻿using Rx.Net.StateMachine.Tests.Fakes;
+using Rx.Net.StateMachine.Tests.Fakes;
 using Rx.Net.StateMachine.Tests.Persistence;
 using Rx.Net.StateMachine.Tests.Testing;
 using Rx.Net.StateMachine.WorkflowFactories;
@@ -16,6 +16,8 @@ using Rx.Net.StateMachine.EntityFramework.Tables;
 using Microsoft.EntityFrameworkCore;
 using Rx.Net.StateMachine.Tests.Awaiters;
 using Rx.Net.StateMachine.Flow;
+
+using System.Threading;
 
 namespace Rx.Net.StateMachine.Tests
 {
@@ -95,20 +97,20 @@ namespace Rx.Net.StateMachine.Tests
             );
 
             if (string.Equals(message.Text, "/start", StringComparison.OrdinalIgnoreCase))
-                await _ctx.WorkflowManager.Start(userContext).Workflow<SampleWorkflow>();
+                await _ctx.WorkflowManager.Start(userContext).Workflow<SampleWorkflow>(CancellationToken.None);
             else
                 throw new NotSupportedException();
         }
 
         private async Task HandleClick(BotFrameworkButtonClick buttonClick)
         {
-            await _ctx.WorkflowManager.HandleEvent(buttonClick);
+            await _ctx.WorkflowManager.HandleEvent(buttonClick, null, CancellationToken.None);
         }
 
         private async Task HandleEvent<TEvent>(TEvent ev)
             where TEvent: class
         {
-            await _ctx.WorkflowManager.HandleEvent(ev);
+            await _ctx.WorkflowManager.HandleEvent(ev, null, CancellationToken.None);
         }
 
         class SampleWorkflow : Workflow
@@ -141,7 +143,7 @@ namespace Rx.Net.StateMachine.Tests
                         {
                             var ev = new TimeoutEvent
                             {
-                                SessionId = anyScope.SessionState.SessionStateId.GetValue("SessionStateId"),
+                                SessionId = anyScope.SessionId,
                                 EventId = Guid.NewGuid()
                             };
                             await _scheduler.ScheduleEvent(ev, TimeSpan.FromSeconds(30));

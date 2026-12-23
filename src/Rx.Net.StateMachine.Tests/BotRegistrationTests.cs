@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Rx.Net.StateMachine.Extensions;
 using Rx.Net.StateMachine.Flow;
 using Rx.Net.StateMachine.Tests.Awaiters;
@@ -15,6 +15,8 @@ using System.Reactive.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Xunit;
+
+using System.Threading;
 
 namespace Rx.Net.StateMachine.Tests
 {
@@ -142,9 +144,9 @@ namespace Rx.Net.StateMachine.Tests
             );
 
             if (string.Equals(message.Text, "/start", StringComparison.OrdinalIgnoreCase))
-                await _ctx.WorkflowManager.Start(userContext).Workflow<BotRegistrationWorkflowFactory>();
+                await _ctx.WorkflowManager.Start(userContext).Workflow<BotRegistrationWorkflowFactory>(CancellationToken.None);
             else
-                await _ctx.WorkflowManager.HandleEvent(message);
+                await _ctx.WorkflowManager.HandleEvent(message, null, CancellationToken.None);
         }
 
         // Workflow: https://www.figma.com/file/WPqeeRL8EjiH1rzXT1os7o/User-Registration-Case?node-id=0%3A1
@@ -162,25 +164,25 @@ namespace Rx.Net.StateMachine.Tests
                 var ctx = flow.Scope.GetContext<UserContext>();
                 return flow.SelectAsync(async (_, scope) =>
                 {
-                    await scope.MakeDefault(true);
+                    await scope.MakeDefaultAsync(true);
                     return await _botFake.SendBotMessage(ctx.BotId, ctx.ChatId, "Hello, please follow steps to pass registration process");
                 })
                     .PersistDisposableItem()
                     .Select(_ => new UserModel { Id = ctx.UserId })
                     .Persist("UserId")
-                    .SelectAsync(async (user, scope) => GetFirstName(await scope.BeginRecursiveScope("FirstName")).Select(firstName =>
+                    .SelectAsync(async (user, scope) => GetFirstName(await scope.BeginRecursiveScopeAsync("FirstName")).Select(firstName =>
                     {
                         user.FirstName = firstName;
                         return user;
                     }))
                     .Persist("FirstName")
-                    .SelectAsync(async (user, scope) => GetLastName(await scope.BeginRecursiveScope("LastName")).Select(lastName =>
+                    .SelectAsync(async (user, scope) => GetLastName(await scope.BeginRecursiveScopeAsync("LastName")).Select(lastName =>
                     {
                         user.LastName = lastName;
                         return user;
                     }))
                     .Persist("LastName")
-                    .SelectAsync(async (user, scope) => GetBirthDate(await scope.BeginRecursiveScope("BirthDate")).Select(birthDate =>
+                    .SelectAsync(async (user, scope) => GetBirthDate(await scope.BeginRecursiveScopeAsync("BirthDate")).Select(birthDate =>
                     {
                         user.BirthDate = birthDate;
                         return user;
@@ -192,10 +194,10 @@ namespace Rx.Net.StateMachine.Tests
                         return user;
                     })
                     .DeleteMssages(_botFake)
-                    .FinallyAsync(async (isExecuted, el, ex) =>
+                    .FinallyAsync(async (isExecuted, el, ex, _) =>
                     {
                         if (isExecuted)
-                            await flow.Scope.MakeDefault(false);
+                            await flow.Scope.MakeDefaultAsync(false);
                     })
                     .MapToVoid().Select(_ => (string?)null);
             }

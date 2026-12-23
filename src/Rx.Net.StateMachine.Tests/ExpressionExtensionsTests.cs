@@ -23,7 +23,7 @@ namespace Rx.Net.StateMachine.Tests
                 n => n.StartsWith("a"),
                 n => n.EndsWith("b")
             };
-            var combinedExpression = ExpressionExtensions.Aggregate(filters, (val1, val2) => val1 && val2);
+            var combinedExpression = filters.AggregateExpression((val1, val2) => val1 && val2);
             var combinedFilter = combinedExpression.Compile();
 
             var result = input.Where(combinedFilter);
@@ -44,7 +44,7 @@ namespace Rx.Net.StateMachine.Tests
                 n => n.StartsWith("a"),
                 n => n.EndsWith("b")
             };
-            var combinedExpression = ExpressionExtensions.Aggregate(filters, (val1, val2) => val1 || val2);
+            var combinedExpression = filters.AggregateExpression((val1, val2) => val1 || val2);
             var combinedFilter = combinedExpression.Compile();
 
             var result = input.Where(combinedFilter);
