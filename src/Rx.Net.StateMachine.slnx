@@ -3,4 +3,5 @@
   <Project Path="Rx.Net.StateMachine.Persistance/Rx.Net.StateMachine.Persistance.csproj" />
   <Project Path="Rx.Net.StateMachine/Rx.Net.StateMachine.csproj" />
   <Project Path="Rx.Net.StateMachine.Tests/Rx.Net.StateMachine.Tests.csproj" />
+  <Project Path="Rx.Net.StateMachine.EntityFramework.Tests/Rx.Net.StateMachine.EntityFramework.Tests.csproj" />
 </Solution>

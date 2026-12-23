@@ -91,7 +91,7 @@ namespace Rx.Net.StateMachine.EntityFramework.UnitOfWork
                     dbContext.Remove(db);
                     dest.Awaiters.Remove(db);
                 })
-                .Update((db, aw) => db.IsActive = dest.Status == SessionStateStatus.InProgress)
+                .Update((db, aw) => db.IsActive = source.Status == SessionStateStatus.InProgress)
                 .Create(aw =>
                 {
                     var awaiter = new SessionEventAwaiterTable<TContext, TContextKey>
@@ -102,7 +102,7 @@ namespace Rx.Net.StateMachine.EntityFramework.UnitOfWork
                         Identifier = aw.Identifier,
                         IgnoreIdentifier = aw.IgnoreIdentifier,
                         ContextId = dest.ContextId,
-                        IsActive = dest.Status == SessionStateStatus.InProgress,
+                        IsActive = source.Status == SessionStateStatus.InProgress,
                         CreatedAt = aw.CreatedAt
                     };
                     dbContext.Add(awaiter);

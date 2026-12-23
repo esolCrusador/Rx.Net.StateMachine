@@ -463,13 +463,18 @@ namespace Rx.Net.StateMachine.Persistance
 
         private async Task<HandlingResult> HandleSessionState(SessionState sessionState, ISessionStateMemento sessionStateMemento, BeforePersistScope? beforePersist, CancellationToken cancellationToken)
         {
-            // Terminal sessions (Completed/Failed/Cancelled) are immutable: event
-            // routing may still surface them (e.g. awaiters left active after a
-            // forced cancel), but they must never execute again. Non-fatal
-            // failures never persist a terminal status, so retry-after-failure
-            // (status still InProgress) is unaffected.
+            // Terminal sessions (Completed/Failed/Cancelled) are immutable and must
+            // never execute again. Routing normally guarantees this (only InProgress
+            // sessions with active awaiters are surfaced), but under heavy DB load
+            // routing results can be stale (index/replication lag), so a terminal
+            // session may still arrive here: warn loudly instead of executing it.
+            // Non-fatal failures never persist a terminal status, so
+            // retry-after-failure (status still InProgress) is unaffected.
             if (sessionState.Status != SessionStateStatus.InProgress)
+            {
+                _logger.LogWarning($"Session {sessionStateMemento.Entity.SessionStateId} ({sessionState.WorkflowId}) is in terminal status {sessionState.Status} but was routed an event (stale routing?). Ignoring.");
                 return HandlingResult.Ignored(sessionStateMemento.Entity.SessionStateId);
+            }
 
             await using var workflowSession = _workflowResolver.GetWorkflowSession(sessionState.WorkflowId, beforePersist, sessionState.Context);
             return await HandleSessionState(sessionState, workflowSession, sessionStateMemento, cancellationToken);

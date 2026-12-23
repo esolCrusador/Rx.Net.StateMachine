@@ -10,6 +10,7 @@ using Rx.Net.StateMachine.Extensions;
 using Rx.Net.StateMachine.Persistance;
 using Rx.Net.StateMachine.Persistance.Entities;
 using Rx.Net.StateMachine.Persistance.Exceptions;
+using Rx.Net.StateMachine.States;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -99,7 +100,7 @@ namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
             if (sessionId.HasValue)
                 filter = ExpressionExtensions.AggregateExpression(
                     (r1, r2) => r1 || r2,
-                    s => s.SessionStateId == sessionId.Value,
+                    s => s.SessionStateId == sessionId.Value && s.Status == SessionStateStatus.InProgress,
                     filter
                 );
             var sessionsQuery = SessionStateDbContext.Set<SessionStateTable<TContext, TContextKey>>()
@@ -114,7 +115,16 @@ namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
                 .ToListAsync(cancellationToken);
 
             if (sessionId.HasValue && !sessions.Exists(s => s.SessionStateId == sessionId.Value))
-                throw new NotPersistedException($"Session {sessionId.Value} was not persisted");
+            {
+                // Targeted event for a terminal (Completed/Failed/Cancelled) session:
+                // excluded by the routing status filter above, which is a silent
+                // no-op, not a missing session. Throw only when it does not exist.
+                var exists = await SessionStateDbContext.Set<SessionStateTable<TContext, TContextKey>>()
+                    .AsNoTracking()
+                    .AnyAsync(s => s.SessionStateId == sessionId.Value, cancellationToken);
+                if (!exists)
+                    throw new NotPersistedException($"Session {sessionId.Value} was not persisted");
+            }
 
             return GetMemenots(sessions).ToList();
         }
@@ -167,7 +177,7 @@ namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
                     sessionIds.Add(sessionId.Value);
                     filter = ExpressionExtensions.AggregateExpression(
                         (r1, r2) => r1 || r2,
-                        s => s.SessionStateId == sessionId.Value,
+                        s => s.SessionStateId == sessionId.Value && s.Status == SessionStateStatus.InProgress,
                         filter
                     );
                 }
@@ -192,7 +202,23 @@ namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
                     .ToList();
 
                 if (notFoundSessions.Count != 0)
-                    throw new ConcurrencyException($"Sessions {string.Join(", ", notFoundSessions)} were not persisted");
+                {
+                    // Sessions that exist but are terminal (Completed/Failed/Cancelled)
+                    // are excluded by the routing status filter: silent no-op for
+                    // those events. Only sessions missing entirely are an error.
+                    var trulyMissingSessions = new List<Guid>();
+                    foreach (var missingSessionId in notFoundSessions)
+                    {
+                        var exists = await SessionStateDbContext.Set<SessionStateTable<TContext, TContextKey>>()
+                            .AsNoTracking()
+                            .AnyAsync(s => s.SessionStateId == missingSessionId, cancellationToken);
+                        if (!exists)
+                            trulyMissingSessions.Add(missingSessionId);
+                    }
+
+                    if (trulyMissingSessions.Count != 0)
+                        throw new ConcurrencyException($"Sessions {string.Join(", ", trulyMissingSessions)} were not persisted");
+                }
             }
 
             return GetMemenots(sessions).ToList();
@@ -241,7 +267,7 @@ namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
                 }).ToList().AggregateExpression((ex1, ex2) => ex1 || ex2);
 
                 Expression<Func<SessionStateTable<TContext, TContextKey>, bool>> result = ss =>
-                    ss.Awaiters.Where(aw => aw.IsActive).Any(aw => filter.Invoke(aw));
+                    ss.Status == SessionStateStatus.InProgress && ss.Awaiters.Where(aw => aw.IsActive).Any(aw => filter.Invoke(aw));
 
                 return result.ApplyExpressions();
             }
@@ -249,7 +275,7 @@ namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
             {
                 var awaiterIdentifiers = awaiters.Select(aw => aw.AwaiterId).ToList();
 
-                return ss => ss.Awaiters.Any(aw => aw.IsActive && awaiterIdentifiers.Contains(aw.Identifier));
+                return ss => ss.Status == SessionStateStatus.InProgress && ss.Awaiters.Any(aw => aw.IsActive && awaiterIdentifiers.Contains(aw.Identifier));
             }
         }
 

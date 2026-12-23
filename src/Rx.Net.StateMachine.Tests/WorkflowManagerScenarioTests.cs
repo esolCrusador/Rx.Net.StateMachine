@@ -49,6 +49,7 @@ namespace Rx.Net.StateMachine.Tests
                 .AddWorkflow<WaitingWorkflow>()
                 .AddWorkflow<FailingWorkflow>()
                 .AddWorkflow<LoopWorkflow>()
+                .AddWorkflow<CancellableWorkflow>()
                 .AddMessageHandler(HandleMessage)
                 .Build();
             _recorder = _ctx.GetService<ScenarioRecorder>();
@@ -99,6 +100,8 @@ namespace Rx.Net.StateMachine.Tests
                 await _ctx.WorkflowManager.Start(userContext).Workflow<LoopWorkflow>(CancellationToken.None);
             else if (message.Text == "/fail")
                 await _ctx.WorkflowManager.Start(userContext).Workflow<FailingWorkflow>(CancellationToken.None);
+            else if (message.Text == "/cancelwait")
+                await _ctx.WorkflowManager.Start(userContext).Workflow<CancellableWorkflow>(CancellationToken.None);
             else
                 await _ctx.WorkflowManager.HandleEvent(message, null, CancellationToken.None);
         }
@@ -154,6 +157,24 @@ namespace Rx.Net.StateMachine.Tests
             _ctx.Chat.ReadNewBotMessages(_botId, _chatId).Should().BeEmpty();
 
             (await GetStatus()).Should().Be(SessionStateStatus.Cancelled);
+        }
+
+        [Fact]
+        public async Task Should_Handle_SessionCancelled_Only_Once_On_Repeated_Cancel()
+        {
+            await _ctx.Chat.SendUserMessage(_botId, _chatId, "/cancelwait");
+            _ctx.Chat.ReadNewBotMessages(_botId, _chatId).Single().Text.Should().Be("waiting-cancel");
+
+            await _ctx.WorkflowManager.CancelSession(_recorder.SessionId, CancellationReason.Expired, CancellationToken.None);
+            _ctx.Chat.ReadNewBotMessages(_botId, _chatId).Single().Text.Should().Be("cancelled");
+            _recorder.Cancellations.Should().Be(1);
+
+            // Second cancel: SessionCancelled is routed by explicit SessionId, which
+            // bypasses the active-awaiter filter. A terminal session must still be a
+            // no-op: no second execution, no second message, status unchanged.
+            await _ctx.WorkflowManager.CancelSession(_recorder.SessionId, CancellationReason.Expired, CancellationToken.None);
+            _recorder.Cancellations.Should().Be(1);
+            _ctx.Chat.ReadNewBotMessages(_botId, _chatId).Should().BeEmpty();
         }
 
         [Fact]
@@ -232,6 +253,7 @@ namespace Rx.Net.StateMachine.Tests
             private readonly List<Guid> _sessionIds = new();
             private readonly List<int> _depths = new();
             private readonly List<Guid> _beforePersistSessionIds = new();
+            private int _cancellations;
             private readonly object _lock = new();
 
             public void RecordSession(Guid sessionId)
@@ -276,6 +298,21 @@ namespace Rx.Net.StateMachine.Tests
             {
                 lock (_lock)
                     _beforePersistSessionIds.Add(sessionId);
+            }
+
+            public void RecordCancellation()
+            {
+                lock (_lock)
+                    _cancellations++;
+            }
+
+            public int Cancellations
+            {
+                get
+                {
+                    lock (_lock)
+                        return _cancellations;
+                }
             }
 
             public IReadOnlyList<Guid> BeforePersistSessionIds
@@ -383,6 +420,40 @@ namespace Rx.Net.StateMachine.Tests
                             .Select((depth, sc) => sc.StopAndWait<BotFrameworkMessage>("IterWait", new BotFrameworkMessageAwaiter(userContext)).Select(_ => depth)),
                         depth => depth >= 3))
                     .SelectAsync(async (_, _) => await _chat.SendBotMessage(userContext.BotId, userContext.ChatId, "loop-done"))
+                    .Select(_ => (string?)null);
+            }
+        }
+
+        class CancellableWorkflow : Workflow
+        {
+            public const string Id = nameof(CancellableWorkflow);
+            public override string WorkflowId => Id;
+
+            private readonly ChatFake _chat;
+            private readonly ScenarioRecorder _recorder;
+
+            public CancellableWorkflow(ChatFake chat, ScenarioRecorder recorder)
+            {
+                _chat = chat;
+                _recorder = recorder;
+            }
+
+            public override IFlow<string?> Execute(IFlow<Unit> flow)
+            {
+                var userContext = flow.Scope.GetContext<UserContext>();
+                return flow
+                    .SelectAsync(async (_, scope) =>
+                    {
+                        _recorder.RecordSession(scope.SessionId);
+                        await _chat.SendBotMessage(userContext.BotId, userContext.ChatId, "waiting-cancel");
+                    })
+                    .Persist("WaitingCancel")
+                    .Select((_, scope) => scope.StopAndWait<SessionCancelled>("Cancelled", new SessionCancelledAwaiter(scope.SessionId)))
+                    .SelectAsync(async (_, _) =>
+                    {
+                        _recorder.RecordCancellation();
+                        await _chat.SendBotMessage(userContext.BotId, userContext.ChatId, "cancelled");
+                    })
                     .Select(_ => (string?)null);
             }
         }
