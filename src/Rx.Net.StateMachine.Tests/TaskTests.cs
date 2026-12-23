@@ -395,7 +395,7 @@ namespace Rx.Net.StateMachine.Tests
                 _workflowManagerAccessor = workflowManagerAccessor;
             }
 
-            public override IFlow<Unit> Execute(IFlow<Unit> flow)
+            public override IFlow<string?> Execute(IFlow<Unit> flow)
             {
                 var context = flow.Scope.GetContext<UserContext>();
                 return flow.SelectAsync(async () =>
@@ -409,7 +409,7 @@ namespace Rx.Net.StateMachine.Tests
                     var taskId = await _taskRepository.CreateTask("First Task", "Description", context.UserId);
                     await _workflowManagerAccessor.WorkflowManager.Start(context, taskId).Workflow<TaskWorkflow>();
                 })
-                .MapToVoid();
+                .MapToVoid().Select(_ => (string?)null);
             }
         }
 
@@ -427,12 +427,12 @@ namespace Rx.Net.StateMachine.Tests
                 _chat = chat;
             }
 
-            public override IFlow<Unit> Execute(IFlow<Unit> input)
+            public override IFlow<string?> Execute(IFlow<Unit> input)
             {
                 var context = input.Scope.GetContext<UserContext>();
                 return input.SelectAsync(() => _chat.SendBotMessage(context.BotId, context.ChatId, "All new tasks will be sent to you"))
                     .Persist("WelcomeMessage")
-                    .SelectAsync(async (_, scope) => HandleNewTask(await scope.BeginRecursiveScope("TaskCreatedLoop")));
+                    .SelectAsync(async (_, scope) => HandleNewTask(await scope.BeginRecursiveScope("TaskCreatedLoop"))).Select(_ => (string?)null);
             }
 
             private IFlow<Unit> HandleNewTask(StateMachineScope scope)
@@ -458,12 +458,12 @@ namespace Rx.Net.StateMachine.Tests
                 _taskRepository = taskRepository;
             }
 
-            public override IFlow<Unit> Execute(IFlow<int> input)
+            public override IFlow<string?> Execute(IFlow<int> input)
             {
                 return input.Persist("TaskCreated")
                     .SelectAsync(async (taskId, scope) => WhenTaskReady(taskId, await scope.BeginRecursiveScope("TaskReady")))
                     .SelectAsync((tc, scope) => _workflowManagerAccessor.WorkflowManager.Start(scope.GetContext<UserContext>(), tc.TaskId).Workflow<TaskWorkflow>())
-                    .MapToVoid();
+                    .MapToVoid().Select(_ => (string?)null);
             }
 
             private IFlow<TaskModel> WhenTaskReady(int taskId, StateMachineScope scope)
@@ -513,11 +513,11 @@ namespace Rx.Net.StateMachine.Tests
             public const string Id = nameof(TaskWorkflow);
             public override string WorkflowId => Id;
 
-            public override IFlow<Unit> Execute(IFlow<int> input)
+            public override IFlow<string?> Execute(IFlow<int> input)
             {
                 return input.Select((taskId, scope) => ShowTask(taskId, scope))
                     .Persist("TaskShown")
-                    .SelectAsync(async (tmc, scope) => HandleTask(tmc, await scope.BeginRecursiveScope("TaskEvents")));
+                    .SelectAsync(async (tmc, scope) => HandleTask(tmc, await scope.BeginRecursiveScope("TaskEvents"))).Select(_ => (string?)null);
             }
 
             private IFlow<Unit> HandleTask(TaskMessageContext taskMessageContext, StateMachineScope scope)

@@ -1,18 +1,38 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
+    <!-- Codebase uses current C# features (e.g. method-group natural delegate inference); pin latest for every TFM. -->
+    <LangVersion>latest</LangVersion>
+
+    <!-- NuGet packaging (v1.0.0). PackageId keeps the historical "Persistance" spelling. -->
+    <Version>1.0.0</Version>
+    <Authors>esolCrusador</Authors>
+    <Description>Session persistence abstractions and WorkflowManager for Rx.Net.StateMachine: start/resume workflows, deliver events, read results with retry-aware EF unit of work.</Description>
+    <PackageTags>state-machine;workflow;persistence;workflow-manager;ef-core;saga</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/esolCrusador/Rx.Net.StateMachine</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.12" />
     <PackageReference Include="Polly" Version="8.7.0" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.405" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Rx.Net.StateMachine\Rx.Net.StateMachine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
 </Project>

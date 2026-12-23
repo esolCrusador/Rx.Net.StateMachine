@@ -125,7 +125,7 @@ namespace Rx.Net.StateMachine.Tests
                 _scheduler = scheduler;
             }
 
-            public override IFlow<Unit> Execute(IFlow<Unit> input)
+            public override IFlow<string?> Execute(IFlow<Unit> input)
             {
                 var userContext = input.Scope.GetContext<UserContext>();
                 return input.SelectAsync((_, scope) => _chat.SendButtonsBotMessage(
@@ -151,7 +151,7 @@ namespace Rx.Net.StateMachine.Tests
                        flow => flow.StopAndWait().For<BotFrameworkButtonClick>("HiButton", messageId => new BotFrameworkButtonClickAwaiter(userContext, messageId)).MapToVoid()
                     )
                     .SelectAsync(() => _chat.SendBotMessage(userContext.BotId, userContext.ChatId, "Well Done!"))
-                    .MapToVoid();
+                    .MapToVoid().Select(_ => (string?)null);
             }
         }
 

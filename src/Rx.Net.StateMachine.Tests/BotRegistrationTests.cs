@@ -157,7 +157,7 @@ namespace Rx.Net.StateMachine.Tests
 
             public BotRegistrationWorkflowFactory(ChatFake botFake) => _botFake = botFake;
 
-            public override IFlow<Unit> Execute(IFlow<Unit> flow)
+            public override IFlow<string?> Execute(IFlow<Unit> flow)
             {
                 var ctx = flow.Scope.GetContext<UserContext>();
                 return flow.SelectAsync(async (_, scope) =>
@@ -197,7 +197,7 @@ namespace Rx.Net.StateMachine.Tests
                         if (isExecuted)
                             await flow.Scope.MakeDefault(false);
                     })
-                    .MapToVoid();
+                    .MapToVoid().Select(_ => (string?)null);
             }
 
             private IFlow<string> RequestStringInput(StateMachineScope scope, string displayName, string stateName, Func<string, ValidationResult> validate)

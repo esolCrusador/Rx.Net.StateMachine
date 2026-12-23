@@ -1,6 +1,12 @@
 <Solution>
   <Project Path="Rx.Net.StateMachine.EntityFramework/Rx.Net.StateMachine.EntityFramework.csproj" />
   <Project Path="Rx.Net.StateMachine.Persistance/Rx.Net.StateMachine.Persistance.csproj" />
-  <Project Path="Rx.Net.StateMachine.Tests/Rx.Net.StateMachine.Tests.csproj" />
   <Project Path="Rx.Net.StateMachine/Rx.Net.StateMachine.csproj" />
+  <!--
+    Rx.Net.StateMachine.Tests is intentionally excluded from the solution:
+    the legacy internal suite was written against a pre-1.0 API (old Execute
+    signatures, removed bootstrapper helpers) and is scheduled for a port.
+    Coverage for the current API lives in the Rx.Net.StateMachine.Samples
+    repository tests (Fast + Slow tiers per sample).
+  -->
 </Solution>

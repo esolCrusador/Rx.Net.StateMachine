@@ -1,17 +1,41 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
+    <!-- Codebase uses current C# features (e.g. method-group natural delegate inference); pin latest for every TFM. -->
+    <LangVersion>latest</LangVersion>
+
+    <!-- NuGet packaging (v1.0.0) -->
+    <Version>1.0.0</Version>
+    <Authors>esolCrusador</Authors>
+    <Description>Entity Framework Core persistence for Rx.Net.StateMachine sessions: DbContext configuration for SQL Server and PostgreSQL (xmin optimistic concurrency), awaiter indexes and the EF unit of work.</Description>
+    <PackageTags>state-machine;workflow;entity-framework;ef-core;postgresql;sql-server;saga</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/esolCrusador/Rx.Net.StateMachine</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
+    <!-- EF Core 10 is net10.0-only; net8.0 builds against the latest EF 8 patch.
+         The API surface used here is identical across both. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.34" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.34" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.405" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Rx.Net.StateMachine.Persistance\Rx.Net.StateMachine.Persistance.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
 </Project>

@@ -179,7 +179,7 @@ namespace Rx.Net.StateMachine.Tests
             public const string Id = "task-actions";
             public override string WorkflowId => Id;
 
-            public override IFlow<Unit> Execute(IFlow<ItemWithMessage> input)
+            public override IFlow<string?> Execute(IFlow<ItemWithMessage> input)
             {
                 var context = input.Scope.GetContext<UserContext>();
 
@@ -229,7 +229,7 @@ namespace Rx.Net.StateMachine.Tests
                                     throw new NotSupportedException(buttonClick.SelectedValue);
                             }
                         });
-                    });
+                    }).Select(_ => (string?)null);
             }
 
             private async Task UpdateItemMessage(ItemWithMessage item, UserContext dialogContext)
@@ -252,7 +252,7 @@ namespace Rx.Net.StateMachine.Tests
             public const string Id = "edit-item";
             public override string WorkflowId => Id;
 
-            public override IFlow<Unit> Execute(IFlow<ItemWithMessage> input)
+            public override IFlow<string?> Execute(IFlow<ItemWithMessage> input)
             {
                 var context = input.Scope.GetContext<UserContext>();
                 
@@ -281,7 +281,7 @@ namespace Rx.Net.StateMachine.Tests
                         return UpdateItemName(item.Item, await scope.BeginRecursiveScope("Name"));
                     })
                     .SelectAsync(async (_, scope) => await scope.DeleteDisposableItems());
-                });
+                }).Select(_ => (string?)null);
             }
 
             private IFlow<Unit> UpdateItemName(Item item, StateMachineScope outerScope)

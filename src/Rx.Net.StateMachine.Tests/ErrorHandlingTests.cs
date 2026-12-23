@@ -288,14 +288,14 @@ namespace Rx.Net.StateMachine.Tests
                 _messageQueue = messageQueue;
             }
 
-            public override IFlow<Unit> Execute(IFlow<Guid> flow)
+            public override IFlow<string?> Execute(IFlow<Guid> flow)
             {
                 return flow.Persist("MessageId")
                     .StopAndWait().For<BroadcastMessage>("BroadcastMessage", messageId => new BroadcastMessageAwaiter(messageId))
                     .SelectAsync((ev, scope) => _messageQueue.SendAndWait(
                         new MessageHandled { MessageId = ev.MessageId, SessionId = scope.SessionId, Version = scope.Version }
                     )
-                );
+                ).Select(_ => (string?)null);
             }
         }
 
@@ -310,7 +310,7 @@ namespace Rx.Net.StateMachine.Tests
                 _messageQueue = messageQueue;
             }
 
-            public override IFlow<Unit> Execute(IFlow<Guid[]> flow)
+            public override IFlow<string?> Execute(IFlow<Guid[]> flow)
             {
                 return flow.Persist("MessageId")
                     .WhenAll((messageIds, scope) =>
@@ -321,7 +321,7 @@ namespace Rx.Net.StateMachine.Tests
                                 new MessageHandled { MessageId = ev.MessageId, SessionId = scope.SessionId, Version = scope.Version }
                             ))
                     )
-                ).MapToVoid();
+                ).MapToVoid().Select(_ => (string?)null);
             }
         }
 
@@ -337,7 +337,7 @@ namespace Rx.Net.StateMachine.Tests
             public override string WorkflowId => nameof(HandleBroadcastedMessageWorkflow);
 
 
-            public override IFlow<Unit> Execute(IFlow<Guid> flow)
+            public override IFlow<string?> Execute(IFlow<Guid> flow)
             {
                 return flow.Persist("MessageId")
                     .WhenAll(
@@ -355,7 +355,7 @@ namespace Rx.Net.StateMachine.Tests
                         childFlow => childFlow.Select((messageId, scope) =>
                             scope.StopAndWait<MessageHandled>("MessageHandled", new MessageHandledAwaiter(messageId))
                         ).MapToVoid()
-                    ).MapToVoid();
+                    ).MapToVoid().Select(_ => (string?)null);
             }
         }
 

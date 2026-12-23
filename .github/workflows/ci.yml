@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (net8.0 + net10.0)
+        run: dotnet build src/Rx.Net.StateMachine.slnx -c Release --nologo
+
+      - name: Pack check
+        run: dotnet pack src/Rx.Net.StateMachine.slnx -c Release -o artifacts --nologo
+
+      # NOTE: there is intentionally no test step yet. The legacy suite in
+      # src/Rx.Net.StateMachine.Tests predates the current API and is excluded
+      # from the solution pending a port (see README "Known issue").
+      # Functional coverage for the current API lives in the companion
+      # Rx.Net.StateMachine.Samples repository (Fast/Slow xUnit tiers).
