@@ -26,6 +26,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch: # manual test/recovery run from a branch (uses csproj Version)
 
 permissions:
   id-token: write # required for NuGet trusted publishing (OIDC)
@@ -42,11 +43,16 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Pack (version from tag)
+      - name: Pack (version from tag, or csproj Version on manual runs)
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "Packaging version $VERSION"
-          dotnet pack src/Rx.Net.StateMachine.slnx -c Release -p:Version="$VERSION" -o artifacts --nologo
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "Packaging version $VERSION (from tag)"
+            dotnet pack src/Rx.Net.StateMachine.slnx -c Release -p:Version="$VERSION" -o artifacts --nologo
+          else
+            echo "Manual run on '$GITHUB_REF_NAME' — using csproj Version"
+            dotnet pack src/Rx.Net.StateMachine.slnx -c Release -o artifacts --nologo
+          fi
 
       - name: Login to NuGet (trusted publishing)
         uses: NuGet/login@v1
