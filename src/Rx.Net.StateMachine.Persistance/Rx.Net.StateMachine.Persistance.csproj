@@ -6,8 +6,8 @@
     <!-- Codebase uses current C# features (e.g. method-group natural delegate inference); pin latest for every TFM. -->
     <LangVersion>latest</LangVersion>
 
-    <!-- NuGet packaging (v1.0.0). PackageId keeps the historical "Persistance" spelling. -->
-    <Version>1.0.0</Version>
+    <!-- NuGet packaging (v2.10.1). PackageId keeps the historical "Persistance" spelling. -->
+    <Version>2.10.1</Version>
     <Authors>Boris Sotsky (esolCrusador)</Authors>
     <Owners>esolCrusador</Owners>
     <Copyright>Copyright (c) Boris Sotsky</Copyright>
