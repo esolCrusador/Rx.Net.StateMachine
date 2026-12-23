@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
@@ -38,11 +38,29 @@ namespace Rx.Net.StateMachine.Flow
             return new StateMachineFlow<TElement>(scope, Observable.FromAsync(() => execute()));
         }
 
+        /// <summary>
+        /// Runs <paramref name="iteration"/> repeatedly until <paramref name="exit"/> returns true
+        /// for an iteration result. See the scope-aware Loop overload for full remarks.
+        /// </summary>
         public static IFlow<TResult> Loop<TResult>(this StateMachineScope scope, string prefix, Func<StateMachineScope, IFlow<TResult>> iteration, Func<TResult, bool> exit)
         {
             return Loop(scope, prefix, iteration, (result, scope) => exit(result));
         }
 
+        /// <summary>
+        /// Runs <paramref name="iteration"/> repeatedly in recursive scopes under
+        /// <paramref name="prefix"/> until <paramref name="exit"/> returns true for an iteration
+        /// result. A null <paramref name="exit"/> means the loop never ends by predicate.
+        /// </summary>
+        /// <remarks>
+        /// The recursion depth is persisted as a session item ("{prefix}[depth]") and survives parks
+        /// and resumes: read it inside the iteration with GetRecoursionDepth(). The iteration receives
+        /// only the scope, never the previous result: thread state through persisted steps or items
+        /// scoped to the current depth, captured parameters, or the depth itself.
+        /// Checkpoint side effects inside the iteration before parking: Persist ids are depth-scoped,
+        /// so each round needs its own checkpoint, and an uncheckpointed iteration segment refires
+        /// on every resume at that depth.
+        /// </remarks>
         public static IFlow<TResult> Loop<TResult>(this StateMachineScope scope, string prefix, Func<StateMachineScope, IFlow<TResult>> iteration, Func<TResult, StateMachineScope, bool>? exit = null)
         {
             return scope.StartFlow().SelectAsync(async () =>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
@@ -46,6 +46,12 @@ namespace Rx.Net.StateMachine.Flow
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute(s, source.Scope).Observable).Concat());
         }
 
+        /// <summary>Executes the asynchronous delegate for each element and replaces the element with Unit.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate re-executes on every resume until the next Persist checkpoint.
+        /// If it performs external side effects, it MUST be followed immediately by Persist.
+        /// See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<Unit> SelectAsync<TSource>(this IFlow<TSource> source, Func<TSource, Task> execute)
         {
             return new StateMachineFlow<Unit>(source.Scope, source.Observable.Select(async s =>
@@ -55,6 +61,12 @@ namespace Rx.Net.StateMachine.Flow
             }).Concat());
         }
 
+        /// <summary>Executes the asynchronous delegate for each element and replaces the element with Unit.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate re-executes on every resume until the next Persist checkpoint.
+        /// If it performs external side effects, it MUST be followed immediately by Persist.
+        /// See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<Unit> SelectAsync<TSource>(this IFlow<TSource> source, Func<Task> execute)
         {
             return new StateMachineFlow<Unit>(source.Scope, source.Observable.Select(async s =>
@@ -64,31 +76,70 @@ namespace Rx.Net.StateMachine.Flow
             }).Concat());
         }
 
+        /// <summary>Projects each element through the asynchronous delegate.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate re-executes on every resume until the next Persist checkpoint.
+        /// If it performs external side effects, it MUST be followed immediately by Persist.
+        /// See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<TResult> SelectAsync<TSource, TResult>(this IFlow<TSource> source, Func<TSource, Task<TResult>> execute)
         {
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute(s)).Concat());
         }
 
+        /// <summary>Projects each element through the asynchronous delegate returning a flow; the returned flow is subscribed in place of the element.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate (and the returned flow up to its checkpoint) re-executes on
+        /// resume until the next Persist checkpoint. If it performs external side effects, it MUST be
+        /// followed immediately by Persist. See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<TResult> SelectAsync<TSource, TResult>(this IFlow<TSource> source, Func<TSource, Task<IFlow<TResult>>> execute)
         {
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute(s)).Concat().Select(fw => fw.Observable).Concat());
         }
 
+        /// <summary>Projects each element through an asynchronous delegate that also receives the current scope.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate re-executes on every resume until the next Persist checkpoint.
+        /// Treat SelectAsync as side-effecting by default (external calls, sends, writes): it MUST be
+        /// followed immediately by Persist when it has effects, or the effect refires after each wake-up.
+        /// Pure or idempotent delegates may omit the checkpoint.
+        /// Steering inside the delegate (choosing paths based on data) is invisible to any validation:
+        /// if the delegate decides which checkpointed path runs next, flag it and test both paths.
+        /// </remarks>
         public static IFlow<TResult> SelectAsync<TSource, TResult>(this IFlow<TSource> source, Func<TSource, StateMachineScope, Task<TResult>> execute)
         {
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute(s, source.Scope)).Concat());
         }
 
+        /// <summary>Projects each element through the asynchronous delegate returning a flow; the returned flow is subscribed in place of the element.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate (and the returned flow up to its checkpoint) re-executes on
+        /// resume until the next Persist checkpoint. If it performs external side effects, it MUST be
+        /// followed immediately by Persist. See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<TResult> SelectAsync<TSource, TResult>(this IFlow<TSource> source, Func<TSource, StateMachineScope, Task<IFlow<TResult>>> execute)
         {
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute(s, source.Scope)).Concat().Select(fw => fw.Observable).Concat());
         }
 
+        /// <summary>Projects each element through the asynchronous delegate returning a flow; the returned flow is subscribed in place of the element.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate (and the returned flow up to its checkpoint) re-executes on
+        /// resume until the next Persist checkpoint. If it performs external side effects, it MUST be
+        /// followed immediately by Persist. See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<TResult> SelectAsync<TSource, TResult>(this IFlow<TSource> source, Func<Task<IFlow<TResult>>> execute)
         {
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute()).Concat().Select(fw => fw.Observable).Concat());
         }
 
+        /// <summary>Executes the asynchronous delegate for each element and replaces the element with Unit.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate re-executes on every resume until the next Persist checkpoint.
+        /// If it performs external side effects, it MUST be followed immediately by Persist.
+        /// See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<Unit> SelectAsync<TSource>(this IFlow<TSource> source, Func<TSource, StateMachineScope, Task> execute)
         {
             return new StateMachineFlow<Unit>(source.Scope, source.Observable.Select(async s =>
@@ -98,11 +149,22 @@ namespace Rx.Net.StateMachine.Flow
             }).Concat());
         }
 
+        /// <summary>Projects each element through the asynchronous delegate.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate re-executes on every resume until the next Persist checkpoint.
+        /// If it performs external side effects, it MUST be followed immediately by Persist.
+        /// See the scope-aware SelectAsync overload for the full pattern.
+        /// </remarks>
         public static IFlow<TResult> SelectAsync<TSource, TResult>(this IFlow<TSource> source, Func<Task<TResult>> execute)
         {
             return new StateMachineFlow<TResult>(source.Scope, source.Observable.Select(s => execute()).Concat());
         }
 
+        /// <summary>Executes the asynchronous delegate for each element and passes the element through unchanged.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate refires on resume until the next Persist checkpoint.
+        /// Checkpoint immediately after it when the effect must happen once.
+        /// </remarks>
         public static IFlow<TElement> TapAsync<TElement>(this IFlow<TElement> flow, Func<TElement, Task> execute)
         {
             return new StateMachineFlow<TElement>(flow.Scope, flow.Observable.Select(async e =>
@@ -112,6 +174,11 @@ namespace Rx.Net.StateMachine.Flow
             }).Concat());
         }
 
+        /// <summary>Executes the asynchronous delegate for each element and passes the element through unchanged.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate refires on resume until the next Persist checkpoint.
+        /// Checkpoint immediately after it when the effect must happen once.
+        /// </remarks>
         public static IFlow<TElement> TapAsync<TElement>(this IFlow<TElement> flow, Func<Task> execute)
         {
             return new StateMachineFlow<TElement>(flow.Scope, flow.Observable.Select(async e =>
@@ -121,6 +188,11 @@ namespace Rx.Net.StateMachine.Flow
             }).Concat());
         }
 
+        /// <summary>Executes the asynchronous delegate for each element and passes the element through unchanged.</summary>
+        /// <remarks>
+        /// REPLAY WARNING: the delegate refires on resume until the next Persist checkpoint.
+        /// Checkpoint immediately after it when the effect must happen once.
+        /// </remarks>
         public static IFlow<TElement> TapAsync<TElement>(this IFlow<TElement> flow, Func<TElement, StateMachineScope, Task> execute)
         {
             return new StateMachineFlow<TElement>(flow.Scope, flow.Observable.Select(async e =>
