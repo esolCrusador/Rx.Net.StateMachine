@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Rx.Net.StateMachine.EntityFramework.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +15,7 @@ namespace Rx.Net.StateMachine.Tests.Controls
 
         public static IServiceCollection AddControls(this IServiceCollection services, IEnumerable<Assembly> controlAssemblies)
         {
-            var assemblies = controlAssemblies.Concat(typeof(IControl).Assembly).Distinct();
+            var assemblies = controlAssemblies.Append(typeof(IControl).Assembly).Distinct();
             foreach (var assembly in assemblies)
                 foreach (var controlType in assembly.GetTypes()
                     .Where(t => t.IsClass && !t.IsAbstract && t.GetInterface(nameof(IControl)) != null)

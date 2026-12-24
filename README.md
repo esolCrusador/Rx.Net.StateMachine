@@ -101,25 +101,28 @@ Full, runnable versions of every step live in the samples (below).
   InMemory simulation in tests.
 - **`BeforePersist` hooks.** Run scoped work atomically with session
   persistence — e.g. flush buffered outgoing messages only when the handling
-  that produced them is saved (sample 09).
+  that produced them is saved ([sample 09](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/09-RabbitMqIntegration)).
 
 ## Samples
 
 Runnable samples with Fast/Slow tests live in the companion repository
-[**Rx.Net.StateMachine.Samples**](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples):
+[**Rx.Net.StateMachine.Samples**](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples).
+Each sample name below links **directly to that sample's folder** in the
+samples repository (start with 01 if you are new, 08 if you want the test
+pattern):
 
 | # | Sample | Shows |
 |---|---|---|
-| 01 | HelloWorkflow | Minimal non-persistent workflow |
-| 02 | FintechOrderSaga | EF saga: WhenAny race, timeout, compensation, cancel, restart, concurrency |
-| 03 | UserRegistrationDialog | Awaiters, routing keys, `matches` predicates |
-| 04 | ParallelAndLoops | `WhenAll` branches, `Loop`, nested workflows |
-| 05 | TelegramBot | Chat dialog over polling (real mode opt-in) |
-| 06 | PersistedApi | ASP.NET API that survives process restart |
-| 07 | FoblexFlowEditor | Visual workflow editor (Foblex Flow) + graph interpreter |
-| 08 | TestingWorkflows | The Fast/Slow test pattern all samples copy |
-| 09 | RabbitMqIntegration | RabbitMQ adapter, buffered publishes via `BeforePersist` |
-| 11 | QuartzScheduling | Quartz.NET AdoJobStore triggers keyed by entity, cleanup on finish |
+| 01 | [HelloWorkflow](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/01-HelloWorkflow) | Minimal non-persistent workflow |
+| 02 | [FintechOrderSaga](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/02-FintechOrderSaga) | EF saga: WhenAny race, timeout, compensation, cancel, restart, concurrency |
+| 03 | [UserRegistrationDialog](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/03-UserRegistrationDialog) | Awaiters, routing keys, `matches` predicates |
+| 04 | [ParallelAndLoops](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/04-ParallelAndLoops) | `WhenAll` branches, `Loop`, nested workflows |
+| 05 | [TelegramBot](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/05-TelegramBot) | Chat dialog over polling (real mode opt-in) |
+| 06 | [PersistedApi](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/06-PersistedApi) | ASP.NET API that survives process restart |
+| 07 | [FoblexFlowEditor](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/07-FoblexFlowEditor) | Visual workflow editor (Foblex Flow) + graph interpreter |
+| 08 | [TestingWorkflows](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/08-TestingWorkflows) | The Fast/Slow test pattern all samples copy |
+| 09 | [RabbitMqIntegration](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/09-RabbitMqIntegration) | RabbitMQ adapter, buffered publishes via `BeforePersist` |
+| 11 | [QuartzScheduling](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples/11-QuartzScheduling) | Quartz.NET AdoJobStore triggers keyed by entity, cleanup on finish |
 
 (Sample 10, tracing/OpenTelemetry, is deferred: tracing must stay opt-in.)
 
@@ -150,7 +153,7 @@ dotnet test src/Rx.Net.StateMachine.Tests --filter "Category=Slow"
 
 Additional end-to-end coverage (EF/Postgres, RabbitMQ, Quartz, HTTP API
 restart-resume, concurrency hammers) lives in the
-[Samples repository](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples)
+[Samples repository](https://github.com/esolCrusador/Rx.Net.StateMachine.Samples/tree/main/samples)
 (xUnit Fast/Slow tiers per sample, including Testcontainers-backed
 integration tests).
 

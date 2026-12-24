@@ -19,6 +19,7 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using LinqExpressionsMapper;
 
 namespace Rx.Net.StateMachine.EntityFramework.Tests.UnitOfWork
 {
