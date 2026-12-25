@@ -4,7 +4,7 @@
     <!-- Single place for package version + embedded PDB across all three
          Rx.Net.StateMachine packages. Bump a release by editing only the
          version here. -->
-    <Version>2.11.0</Version>
+    <Version>2.11.1</Version>
     <!-- PDB travels inside the DLL so NuGet consumers can debug without a symbol server. -->
     <DebugType>embedded</DebugType>
   </PropertyGroup>
