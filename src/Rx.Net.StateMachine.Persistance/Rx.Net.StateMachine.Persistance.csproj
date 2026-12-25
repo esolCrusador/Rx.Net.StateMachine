@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
 
     <!-- NuGet packaging (v2.10.1). PackageId keeps the historical "Persistance" spelling. -->
-    <Version>2.10.3</Version>
+    <Version>2.10.4</Version>
     <Authors>Boris Sotsky (esolCrusador)</Authors>
     <Owners>esolCrusador</Owners>
     <Copyright>Copyright (c) Boris Sotsky</Copyright>
@@ -18,7 +18,8 @@
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <IncludeSymbols>true</IncludeSymbols>
+    <!-- PDB travels inside the DLL so NuGet consumers can debug without a symbol server. -->
+    <DebugType>embedded</DebugType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
