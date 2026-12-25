@@ -6,8 +6,7 @@
     <!-- Codebase uses current C# features (e.g. method-group natural delegate inference); pin latest for every TFM. -->
     <LangVersion>latest</LangVersion>
 
-    <!-- NuGet packaging (v2.10.1) -->
-    <Version>2.10.4</Version>
+    <!-- NuGet packaging (vM.m.p). Version is centralized in Directory.Build.props (repo root). -->
     <Authors>Boris Sotsky (esolCrusador)</Authors>
     <Owners>esolCrusador</Owners>
     <Copyright>Copyright (c) Boris Sotsky</Copyright>
@@ -18,8 +17,7 @@
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <!-- PDB travels inside the DLL so NuGet consumers can debug without a symbol server. -->
-    <DebugType>embedded</DebugType>
+    <!-- DebugType=embedded is set centrally in Directory.Build.props (repo root). -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
 
     <!-- NU1510 false-positives on the net8.0-only System.Text.Json reference below. -->
