@@ -21,10 +21,10 @@ jobs:
       - name: Pack check
         run: dotnet pack src/Rx.Net.StateMachine.slnx -c Release -o artifacts --nologo
 
-      - name: Tests (Fast tier: EF InMemory)
+      - name: "Tests (Fast tier: EF InMemory)"
         run: dotnet test src/Rx.Net.StateMachine.Tests/Rx.Net.StateMachine.Tests.csproj -c Release --filter "Category=Fast" --nologo
 
-      - name: EntityFramework tests (Fast tier: EF InMemory)
+      - name: "EntityFramework tests (Fast tier: EF InMemory)"
         run: dotnet test src/Rx.Net.StateMachine.EntityFramework.Tests/Rx.Net.StateMachine.EntityFramework.Tests.csproj -c Release --filter "Category=Fast" --nologo
 
       # The Slow tier (Category=Slow) targets a local SQL Server default
